@@ -16,6 +16,7 @@ import { jwtDecode } from "jwt-decode";
 import { apiurl } from "../config/config";
 import axios from "axios";
 import Swal from "sweetalert2";
+import OrderList from "./OrderList";
 const ADDRESS_STORAGE_KEY = "ens_account_addresses";
 
 const emptyAddress = {
@@ -256,8 +257,8 @@ const Account = () => {
     { id: "wishlist", label: "Wishlist", icon: Heart },
     { id: "logout", label: "Logout", icon: LogOut },
   ];
-  let userdetails=jwtDecode(user?.token)
-  
+  let userdetails = jwtDecode(user?.token)
+
   const displayName = userdetails?.name || "there";
   const displayEmail = userdetails?.email || "Update your email for better communication.";
 
@@ -297,7 +298,7 @@ const Account = () => {
       case "orders":
         return (
           <div className="bg-white shadow-sm border border-gray-100 rounded-2xl p-8 text-center text-gray-500">
-            <Package className="mx-auto w-12 h-12 text-amber-400" />
+            {/* <Package className="mx-auto w-12 h-12 text-amber-400" />
             <h3 className="mt-4 text-lg font-semibold text-[#2F251F]">You haven&apos;t placed any orders yet.</h3>
             <p className="mt-2 text-sm">
               Explore the latest arrivals and add your favourites to the cart. We&apos;ll take care of the rest!
@@ -307,7 +308,10 @@ const Account = () => {
               onClick={() => navigate("/shop")}
             >
               Browse collections
-            </button>
+            </button> */}
+
+          <OrderList />
+
           </div>
         );
 
@@ -330,7 +334,7 @@ const Account = () => {
             {isFormOpen && (
               <form onSubmit={handleAddressSubmit} className="bg-white border border-amber-100 rounded-3xl shadow-sm p-6 space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-                 
+
                   <input
                     name="name"
                     value={addressForm.name}
@@ -367,16 +371,16 @@ const Account = () => {
                     className="border border-gray-200 rounded-xl w-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                   <input
-                  name="street"
-                  value={addressForm.street}
-                  onChange={handleAddressChange}
-                  placeholder="Street, house number, floor"
-                  rows={3}
-                  className="w-full border border-gray-200 rounded-xl w-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
+                    name="street"
+                    value={addressForm.street}
+                    onChange={handleAddressChange}
+                    placeholder="Street, house number, floor"
+                    rows={3}
+                    className="w-full border border-gray-200 rounded-xl w-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
                 </div>
-                
-                 <textarea
+
+                <textarea
                   name="address"
                   value={addressForm.address}
                   onChange={handleAddressChange}
@@ -494,9 +498,8 @@ const Account = () => {
                 <button
                   key={id}
                   onClick={() => handleTabClick(id)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-semibold transition ${
-                    activeTab === id ? "bg-[#2F251F] text-white shadow" : "text-gray-600 hover:bg-amber-50"
-                  }`}
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-semibold transition ${activeTab === id ? "bg-[#2F251F] text-white shadow" : "text-gray-600 hover:bg-amber-50"
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   {label}

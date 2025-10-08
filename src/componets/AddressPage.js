@@ -4,7 +4,7 @@ import { jwtDecode } from "jwt-decode";
 import { CreditCard, Smartphone, Banknote, Wallet, XCircle, CheckCircle } from "lucide-react";
 import ConfirmMassage from "../reusableComponent/ConfirmMassage";
 import { useNavigate } from "react-router";
-import {apiurl} from "../config/config"
+import { apiurl } from "../config/config"
 
 export default function AddressPage() {
 
@@ -32,6 +32,7 @@ export default function AddressPage() {
     const [addresses, setAddresses] = useState([]);
     const [showOrderSuccess, setShowOrderSuccess] = useState(false);
     const [openDialog, setOpenDialog] = useState(false);
+    const [editingAddressId, setEditingAddressId] = useState(null);
     const [cartId, setCartId] = useState("");
     const user = useMemo(() => JSON.parse(localStorage.getItem("user")), []);
     let email = "";
@@ -139,34 +140,35 @@ export default function AddressPage() {
         try {
             const user = JSON.parse(localStorage.getItem("user"));
             if (!user?.token) {
-                setError("You must be logged in to add an address.");
+                setError("You must be logged in to add or update an address.");
                 setLoading(false);
                 return;
             }
 
-            const response = await axios.post(
-                `${apiurl}/ecommerce/customer/address/add`,
-                formData,
-                {
-                    headers: { Authorization: user.token },
-                }
-            );
+            let response;
+            if (editingAddressId) {
+                // ✅ Update existing address
+                response = await axios.put(
+                    `${apiurl}/ecommerce/customer/address/update/${editingAddressId}`,
+                    formData,
+                    { headers: { Authorization: user.token } }
+                );
+                setSuccess("Address updated successfully!");
+            } else {
+                // ✅ Add new address
+                response = await axios.post(
+                    `${apiurl}/ecommerce/customer/address/add`,
+                    formData,
+                    { headers: { Authorization: user.token } }
+                );
+                setSuccess("Address added successfully!");
+            }
 
-            console.log("Address Added:", response.data);
-            setSuccess("Address added successfully!");
+            console.log(response.data);
+
+            // Refresh address list
             fetchAddresses();
 
-            // Safely update addresses
-            setAddresses((prev) => {
-                const prevArray = Array.isArray(prev) ? prev : [];
-                return [...prevArray, response.data];
-            });
-
-
-            setAddresses((prev) => {
-                const prevArray = Array.isArray(prev) ? prev : [];
-                return [...prevArray, response.data];
-            });
             // Reset form
             setFormData({
                 name: "",
@@ -179,15 +181,16 @@ export default function AddressPage() {
                 postalCode: "",
                 country: "",
             });
-
+            setEditingAddressId(null);
             setShowForm(false);
         } catch (err) {
-            console.error("Error adding address:", err);
-            setError("Failed to add address. Please try again.");
+            console.error("Error adding/updating address:", err);
+            setError("Failed to add or update address. Please try again.");
         } finally {
             setLoading(false);
         }
     };
+
 
 
     const handleRemove = async (id) => {
@@ -214,6 +217,49 @@ export default function AddressPage() {
             alert("Failed to remove address. Please try again.");
         }
     };
+
+
+    const handleEditAddress = async (id) => {
+        try {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!user?.token) return alert("Please login first!");
+
+            setShowForm(true);
+
+            const response = await axios.get(
+                `${apiurl}/ecommerce/customer/address/list`, // Use list endpoint
+                {
+                    headers: { Authorization: user.token },
+                }
+            );
+
+            // All addresses
+            const addresses = response.data?.addresses || [];
+
+            // Find the address by id
+            const data = addresses.find((addr) => addr._id === id);
+            if (!data) return alert("Address not found");
+
+            // Set form data
+            setFormData({
+                name: data.name || "",
+                phone: data.phone || "",
+                street: data.street || "",
+                address: data.address || "",
+                landmark: data.landmark || "",
+                city: data.city || "",
+                state: data.state || "",
+                postalCode: data.postalCode || "",
+                country: data.country || "",
+            });
+            setEditingAddressId(id); 
+        } catch (err) {
+            console.error("Failed to fetch address by ID:", err);
+        }
+    };
+
+
+
 
     const handlePlaceOrder = async () => {
         if (!products.length) {
@@ -294,6 +340,7 @@ export default function AddressPage() {
                             <h2 className="text-xl font-semibold mb-6 border-b pb-2 font-nunito">
                                 Add Address
                             </h2>
+
                             <form onSubmit={handleSubmit} className="space-y-4 font-nunito">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <input
@@ -309,7 +356,10 @@ export default function AddressPage() {
                                         type="text"
                                         name="phone"
                                         value={formData.phone}
-                                        onChange={handleChange}
+                                        onChange={(e) => {
+                                            const value = e.target.value;
+                                            if (/^\d{0,10}$/.test(value)) handleChange(e);
+                                        }}
                                         className="w-full border p-3 text-sm focus:ring-2 focus:ring-[#37312F] outline-none"
                                         placeholder="Mobile Number*"
                                         required
@@ -400,8 +450,15 @@ export default function AddressPage() {
                                         disabled={loading}
                                         className="px-6 py-2 bg-[#37312F] text-white font-medium hover:opacity-90 transition disabled:opacity-50"
                                     >
-                                        {loading ? "Saving..." : "Save"}
+                                        {loading
+                                            ? editingAddressId
+                                                ? "Updating..."
+                                                : "Saving..."
+                                            : editingAddressId
+                                                ? "Update"
+                                                : "Save"}
                                     </button>
+
                                 </div>
 
                                 {success && <p className="text-green-600 mt-2">{success}</p>}
@@ -447,7 +504,7 @@ export default function AddressPage() {
                                                         Remove
                                                     </button>
                                                     <button
-                                                        onClick={() => setShowForm(true)}
+                                                        onClick={() => handleEditAddress(addr._id)}
                                                         className="text-gray-600 hover:text-blue-600 transition"
                                                     >
                                                         Edit
